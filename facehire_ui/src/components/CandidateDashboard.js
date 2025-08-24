@@ -196,6 +196,7 @@ export default function CandidateDashboard() {
 	const [modalOpen, setModalOpen] = useState(false);
 	const [selectedInterview, setSelectedInterview] = useState(null);
 	const reportRef = useRef();
+	
 
 	// Auth & user profile
 	useEffect(() => {
@@ -627,13 +628,13 @@ export default function CandidateDashboard() {
 												{avgAnxiety.toFixed(1)}
 											</Typography>
 										</Grid>
-										{Object.entries(moodCounts).map(([mood, cnt]) => (
+										{/* {Object.entries(moodCounts).map(([mood, cnt]) => (
 											<Grid item key={mood}>
 												<Typography sx={{ fontFamily: systemFontStack }}>
 													<strong>{mood}:</strong> {cnt}
 												</Typography>
 											</Grid>
-										))}
+										))} */}
 									</Grid>
 								</Box>
 

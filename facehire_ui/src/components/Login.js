@@ -4,56 +4,69 @@ import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { auth } from '../firebase';
 
+const systemFontStack =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif';
+
 const styles = {
   container: {
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
     minHeight: '100vh',
-    backgroundColor: '#f5f5f5',
-    padding: '20px'
+    padding: '20px',
+    backgroundColor: '#f5f5f7',
+    fontFamily: systemFontStack,
   },
   formContainer: {
-    backgroundColor: '#fff',
-    padding: '40px',
-    borderRadius: '8px',
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-    maxWidth: '400px',
     width: '100%',
-    textAlign: 'center'
+    maxWidth: '400px',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: '40px 32px',
+    boxShadow: '0 4px 24px rgba(0,0,0,0.1)',
+    textAlign: 'center',
   },
   title: {
-    marginBottom: '20px',
-    color: '#1976d2',
-    fontSize: '28px'
+    fontSize: '28px',
+    fontWeight: 600,
+    marginBottom: '32px',
+    color: '#1d1d1f',
   },
   label: {
     display: 'block',
     textAlign: 'left',
-    marginBottom: '5px',
-    color: '#333'
+    marginBottom: '8px',
+    fontSize: '14px',
+    fontWeight: 500,
+    color: '#3c3c4399',
   },
   input: {
     width: '100%',
-    padding: '12px',
-    marginBottom: '15px',
-    borderRadius: '4px',
-    border: '1px solid #ccc',
-    fontSize: '16px'
+    padding: '14px 16px',
+    marginBottom: '24px',
+    borderRadius: 8,
+    border: '1px solid #d2d2d7',
+    backgroundColor: '#f5f5f7',
+    fontSize: 16,
+    color: '#1d1d1f',
+    outline: 'none',
+    boxSizing: 'border-box',
   },
   button: {
     width: '100%',
-    padding: '12px',
-    backgroundColor: '#1976d2',
+    padding: '14px 0',
+    fontSize: 16,
+    fontWeight: 600,
     color: '#fff',
+    backgroundColor: '#0070f3',
     border: 'none',
-    borderRadius: '4px',
-    fontSize: '16px',
-    cursor: 'pointer'
-  }
+    borderRadius: 8,
+    cursor: 'pointer',
+    boxShadow: '0 2px 8px rgba(0,118,255,0.3)',
+  },
 };
 
-function Login() {
+export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -72,31 +85,33 @@ function Login() {
   return (
     <div style={styles.container}>
       <div style={styles.formContainer}>
-        <h2 style={styles.title}>Login</h2>
+        <h1 style={styles.title}>Log In</h1>
         <form onSubmit={handleLogin}>
-          <label style={styles.label}>Email:</label>
+          <label style={styles.label}>Email Address</label>
           <input
             type="email"
-            placeholder="Enter your email"
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             style={styles.input}
             required
           />
-          <label style={styles.label}>Password:</label>
+
+          <label style={styles.label}>Password</label>
           <input
             type="password"
-            placeholder="Enter your password"
+            placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             style={styles.input}
             required
           />
-          <button type="submit" style={styles.button}>Login</button>
+
+          <button type="submit" style={styles.button}>
+            Log In
+          </button>
         </form>
       </div>
     </div>
   );
 }
-
-export default Login;

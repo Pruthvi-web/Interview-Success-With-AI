@@ -55,7 +55,7 @@ export default function Navbar() {
         <div style={styles.navLinks}>
           {(role === 'admin' ? [
             { to: '/dashboard', label: 'Dashboard' },
-            { to: '/interviews', label: 'Interviews' },
+            // { to: '/interviews', label: 'Interviews' },
             { to: '/resume-checker', label: 'Resume Checker' },
             { to: '/admin', label: 'Admin Panel' },
           ] : [

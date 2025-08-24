@@ -158,7 +158,7 @@ export default function AdminPanel() {
 
   return (
     <div style={styles.container}>
-      <h2 style={styles.title}>Admin Panel</h2>
+      {/* <h2 style={styles.title}>Admin Panel</h2> */}
 
       <section style={styles.section}>
         <h3 style={{ ...styles.title, fontSize: 20 }}>Add New User</h3>
