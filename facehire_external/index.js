@@ -5,13 +5,29 @@ const bodyParser = require('body-parser');
 const cors = require('cors');
 const admin = require('firebase-admin');
 
-// Initialize Firebase Admin with your service account.
-const serviceAccount = require('./serviceAccountKey.json');
+// Initialize Firebase Admin with flexible credential sourcing:
+// 1) Environment variable FIREBASE_SERVICE_ACCOUNT (JSON string)
+// 2) Local file ./serviceAccountKey.json
+let credentials;
+if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+  try {
+    credentials = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+  } catch (e) {
+    console.error('FIREBASE_SERVICE_ACCOUNT is not valid JSON.');
+    process.exit(1);
+  }
+} else {
+  try {
+    credentials = require('./serviceAccountKey.json');
+  } catch (e) {
+    console.error('Missing service account. Provide FIREBASE_SERVICE_ACCOUNT env var or place serviceAccountKey.json next to index.js');
+    process.exit(1);
+  }
+}
 
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-  // Replace with your Firebase project ID if needed.
-  databaseURL: "https://facehiretest.firebaseio.com"
+  credential: admin.credential.cert(credentials),
+  databaseURL: process.env.FIREBASE_DATABASE_URL || "https://facehiretest.firebaseio.com"
 });
 
 const app = express();

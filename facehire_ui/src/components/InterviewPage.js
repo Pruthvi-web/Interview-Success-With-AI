@@ -143,6 +143,71 @@ const styles = {
     fontSize: 16,
     marginBottom: '24px',
     fontFamily: systemFontStack
+  },
+  modeToggle: {
+    display: 'flex',
+    gap: '8px',
+    marginBottom: '16px',
+    justifyContent: 'center'
+  },
+  modeButton: {
+    padding: '8px 16px',
+    fontSize: 14,
+    fontWeight: 500,
+    border: '1px solid #d2d2d7',
+    borderRadius: 6,
+    backgroundColor: '#f5f5f7',
+    cursor: 'pointer',
+    fontFamily: systemFontStack,
+    transition: 'all 0.2s ease'
+  },
+  modeButtonActive: {
+    backgroundColor: '#0070f3',
+    color: '#fff',
+    borderColor: '#0070f3'
+  },
+  textArea: {
+    width: '100%',
+    minHeight: '120px',
+    padding: '16px',
+    fontSize: 16,
+    border: '1px solid #d2d2d7',
+    borderRadius: 8,
+    backgroundColor: '#f5f5f7',
+    outline: 'none',
+    fontFamily: systemFontStack,
+    resize: 'vertical',
+    marginBottom: '16px'
+  },
+  toneSelector: {
+    display: 'flex',
+    gap: '12px',
+    marginBottom: '16px',
+    justifyContent: 'center',
+    flexWrap: 'wrap'
+  },
+  toneButton: {
+    padding: '12px 20px',
+    fontSize: 14,
+    fontWeight: 500,
+    border: '2px solid #d2d2d7',
+    borderRadius: 8,
+    backgroundColor: '#f5f5f7',
+    cursor: 'pointer',
+    fontFamily: systemFontStack,
+    transition: 'all 0.2s ease',
+    minWidth: '120px'
+  },
+  toneButtonActive: {
+    backgroundColor: '#0070f3',
+    color: '#fff',
+    borderColor: '#0070f3'
+  },
+  toneDescription: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: '4px',
+    textAlign: 'center'
   }
 };
 
@@ -222,6 +287,7 @@ function InterviewPage() {
   // Waiting area state
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [numQuestions, setNumQuestions] = useState(5);
+  const [selectedTone, setSelectedTone] = useState("friendly"); // "friendly" or "serious"
 
   // Full question bank loaded from CSV.
   const [allQuestions, setAllQuestions] = useState([]);
@@ -244,6 +310,10 @@ function InterviewPage() {
   const [currentTranscript, setCurrentTranscript] = useState("");
   const recognitionRef = useRef(null);
   const recognitionTimerRef = useRef(null);
+
+  // NEW: Answer mode and typing state.
+  const [answerMode, setAnswerMode] = useState("speech"); // "speech" or "typing"
+  const [typedAnswer, setTypedAnswer] = useState("");
 
   // Get candidate UID.
   const candidateUid = auth.currentUser ? auth.currentUser.uid : null;
@@ -408,11 +478,41 @@ function InterviewPage() {
     } else {
       filtered = allQuestions.filter(q => q.Category && q.Category.toLowerCase() === selectedCategory.toLowerCase());
     }
+    
+    // Filter by difficulty based on tone
+    if (selectedTone === "friendly") {
+      // Friendly tone: Easy and Medium questions only
+      filtered = filtered.filter(q => 
+        !q.Difficulty || 
+        q.Difficulty.toLowerCase() === "easy" || 
+        q.Difficulty.toLowerCase() === "medium"
+      );
+    } else if (selectedTone === "serious") {
+      // Serious tone: Medium and Hard questions only
+      filtered = filtered.filter(q => 
+        !q.Difficulty || 
+        q.Difficulty.toLowerCase() === "medium" || 
+        q.Difficulty.toLowerCase() === "hard"
+      );
+    }
+    
     if (filtered.length === 0) {
-      toast.error("No questions available for this category.");
+      toast.error("No questions available for this category and tone combination.");
       return;
     }
-    const sessionQs = shuffleArray(filtered).slice(0, numQuestions);
+    
+    // Create intro question
+    const introQuestion = {
+      Question: "Tell me about yourself. Please share your background, experience, and what makes you a good fit for this role.",
+      Category: "Introduction",
+      Difficulty: "Easy",
+      Answer: "This is an open-ended question to assess communication skills and self-awareness."
+    };
+    
+    // Add intro question first, then select remaining questions
+    const remainingQuestions = shuffleArray(filtered).slice(0, numQuestions - 1);
+    const sessionQs = [introQuestion, ...remainingQuestions];
+    
     setSessionQuestions(sessionQs);
     setCurrentIndex(0);
     setResponses([]);
@@ -472,22 +572,27 @@ function InterviewPage() {
 
   // --- STEP 8: Submit Answer for Current Question ---
   const handleSubmitAnswer = async () => {
-    if (!currentTranscript.trim()) {
-      toast.error("No answer captured. Please try again.");
+    const answerText = answerMode === "speech" ? currentTranscript.trim() : typedAnswer.trim();
+    
+    if (!answerText) {
+      toast.error("No answer provided. Please try again.");
       return;
     }
+    
     const currentQ = sessionQuestions[currentIndex];
     const newResponse = {
       question: currentQ.Question,
       category: currentQ.Category,
       difficulty: currentQ.Difficulty,
-      answer: currentTranscript.trim(),
+      answer: answerText,
       emotion: emotionalState,
-      answeredAt: new Date()
+      answeredAt: new Date(),
+      answerMode: answerMode
     };
     const updatedResponses = [...responses, newResponse];
     setResponses(updatedResponses);
     setCurrentTranscript("");
+    setTypedAnswer("");
 
     if (currentIndex + 1 < sessionQuestions.length) {
       setCurrentIndex(prev => prev + 1);
@@ -574,6 +679,38 @@ function InterviewPage() {
           </div>
         </div>
         <div style={styles.formGrid}>
+          <label style={styles.label}>Select Interview Tone:</label>
+          <div style={styles.toneSelector}>
+            <div>
+              <button
+                style={{
+                  ...styles.toneButton,
+                  ...(selectedTone === "friendly" ? styles.toneButtonActive : {})
+                }}
+                onClick={() => setSelectedTone("friendly")}
+              >
+                😊 Friendly
+              </button>
+              <div style={styles.toneDescription}>
+                Easy & Medium questions<br/>Build confidence
+              </div>
+            </div>
+            <div>
+              <button
+                style={{
+                  ...styles.toneButton,
+                  ...(selectedTone === "serious" ? styles.toneButtonActive : {})
+                }}
+                onClick={() => setSelectedTone("serious")}
+              >
+                🎯 Serious
+              </button>
+              <div style={styles.toneDescription}>
+                Medium & Hard questions<br/>Challenge experienced candidates
+              </div>
+            </div>
+          </div>
+
           <label style={styles.label}>Select Interview Topic (Category):</label>
           <select
             value={selectedCategory}
@@ -588,16 +725,17 @@ function InterviewPage() {
             ))}
           </select>
 
-          <label style={styles.label}>Number of Questions:</label>
+          <label style={styles.label}>Number of Questions (including "Tell me about yourself"):</label>
           <input
             type="number"
             value={numQuestions}
             onChange={(e) => setNumQuestions(parseInt(e.target.value, 10) || 0)}
             style={styles.numberInput}
+            min="2"
           />
 
           <button style={styles.button} onClick={startInterviewSession}>
-            I’m Ready
+            I'm Ready
           </button>
         </div>
       </div>
@@ -625,20 +763,72 @@ function InterviewPage() {
         </div>
   
         <div style={styles.questionBox}>
-          <p style={styles.questionText}>{currentQ.Question}</p>
+          <p style={styles.questionText}>
+            {currentIndex === 0 ? (
+              <>
+                <strong>Introduction Question:</strong><br/>
+                {currentQ.Question}
+              </>
+            ) : (
+              currentQ.Question
+            )}
+          </p>
+          {currentIndex === 0 && (
+            <p style={{ fontSize: 14, color: '#666', marginTop: '12px', fontStyle: 'italic' }}>
+              💡 This is your chance to make a great first impression. Share your background, experience, and what makes you unique.
+            </p>
+          )}
         </div>
   
         <div style={styles.answerSection}>
-          {isRecognizing ? (
-            <p style={styles.listening}>Listening… (Please speak your answer)</p>
-          ) : (
-            <button onClick={startRecognition} style={styles.button}>
-              Record Answer
+          {/* Answer Mode Toggle */}
+          <div style={styles.modeToggle}>
+            <button
+              style={{
+                ...styles.modeButton,
+                ...(answerMode === "speech" ? styles.modeButtonActive : {})
+              }}
+              onClick={() => setAnswerMode("speech")}
+            >
+              🎤 Speech
             </button>
+            <button
+              style={{
+                ...styles.modeButton,
+                ...(answerMode === "typing" ? styles.modeButtonActive : {})
+              }}
+              onClick={() => setAnswerMode("typing")}
+            >
+              ⌨️ Typing
+            </button>
+          </div>
+
+          {/* Speech Mode */}
+          {answerMode === "speech" && (
+            <>
+              {isRecognizing ? (
+                <p style={styles.listening}>Listening… (Please speak your answer)</p>
+              ) : (
+                <button onClick={startRecognition} style={styles.button}>
+                  Record Answer
+                </button>
+              )}
+              <p style={styles.transcript}>
+                <strong>Your Captured Answer:</strong> {currentTranscript}
+              </p>
+            </>
           )}
-          <p style={styles.transcript}>
-            <strong>Your Captured Answer:</strong> {currentTranscript}
-          </p>
+
+          {/* Typing Mode */}
+          {answerMode === "typing" && (
+            <textarea
+              style={styles.textArea}
+              value={typedAnswer}
+              onChange={(e) => setTypedAnswer(e.target.value)}
+              placeholder="Type your answer here..."
+            />
+          )}
+
           <button
             onClick={handleSubmitAnswer}
             style={{ ...styles.button, marginTop: '16px' }}

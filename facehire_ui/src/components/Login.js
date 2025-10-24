@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
-import { auth } from '../firebase';
+import { auth, googleProvider, firestore } from '../firebase';
 
 const systemFontStack =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif';
@@ -82,6 +82,29 @@ export default function Login() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    try {
+      const result = await auth.signInWithPopup(googleProvider);
+      const user = result.user;
+      // Ensure user profile exists in Firestore
+      const usersRef = firestore.collection('users');
+      const existing = await usersRef.where('uid', '==', user.uid).limit(1).get();
+      if (existing.empty) {
+        await usersRef.add({
+          uid: user.uid,
+          name: user.displayName || user.email,
+          email: user.email,
+          role: 'user',
+          createdAt: new Date(),
+        });
+      }
+      toast.success('Logged in with Google!');
+    } catch (error) {
+      console.error('Google sign-in error:', error);
+      toast.error(error.message);
+    }
+  };
+
   return (
     <div style={styles.container}>
       <div style={styles.formContainer}>
@@ -110,6 +133,10 @@ export default function Login() {
           <button type="submit" style={styles.button}>
             Log In
           </button>
+        <div style={{ marginTop: 12 }} />
+        <button type="button" style={styles.button} onClick={handleGoogleLogin}>
+          Continue with Google
+        </button>
         </form>
       </div>
     </div>

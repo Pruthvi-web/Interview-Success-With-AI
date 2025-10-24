@@ -248,7 +248,7 @@ export default function CandidateDashboard() {
 		if (!candidateUid) return toast.error("Log in again.");
 		try {
 			const scheduledAt = new Date(`${formData.date}T${formData.time}:00`);
-			await firestore.collection("interviews").add({
+			const docRef = await firestore.collection("interviews").add({
 				candidateUid,
 				scheduledAt,
 				interviewer: formData.interviewer,
@@ -256,6 +256,20 @@ export default function CandidateDashboard() {
 				createdAt: new Date(),
 			});
 			toast.success("Interview scheduled!");
+
+			// Open Google Calendar add-event link (30-minute slot)
+			const start = new Date(scheduledAt);
+			const end = new Date(start.getTime() + 30 * 60 * 1000);
+			const toGCalDate = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, "").slice(0, 15) + 'Z';
+			const params = new URLSearchParams({
+				action: 'TEMPLATE',
+				text: 'FaceHire Interview',
+				dates: `${toGCalDate(start)}/${toGCalDate(end)}`,
+				details: `Interview with ${formData.interviewer}. Link: Candidate Dashboard → Upcoming → Join`,
+				location: 'Online',
+			});
+			const gcalUrl = `https://calendar.google.com/calendar/render?${params.toString()}`;
+			window.open(gcalUrl, '_blank');
 			setFormData({ date: "", time: "", interviewer: "" });
 		} catch {
 			toast.error("Could not schedule.");
@@ -384,9 +398,27 @@ export default function CandidateDashboard() {
 							return (
 								<Box key={iv.id} style={styles.card}>
 									<Typography>
-                  {format(d, 'MMM d, yyyy')} at {format(d, 'h:mm a')} with{" "}
+									  {format(d, 'MMM d, yyyy')} at {format(d, 'h:mm a')} with{" "}
 										<strong>{iv.interviewer}</strong>
 									</Typography>
+									<div style={{ marginTop: 8 }}>
+									  {(() => {
+									    const start = new Date(d);
+									    const end = new Date(start.getTime() + 30 * 60 * 1000);
+									    const toGCalDate = (dt) => dt.toISOString().replace(/[-:]|\.\d{3}/g, "").slice(0, 15) + 'Z';
+									    const params = new URLSearchParams({
+									      action: 'TEMPLATE',
+									      text: 'FaceHire Interview',
+									      dates: `${toGCalDate(start)}/${toGCalDate(end)}`,
+									      details: `Interview with ${iv.interviewer}. Link: Candidate Dashboard → Upcoming → Join`,
+									      location: 'Online',
+									    }).toString();
+									    const href = `https://calendar.google.com/calendar/render?${params}`;
+									    return (
+									      <a href={href} target="_blank" rel="noreferrer">Add to Google Calendar</a>
+									    );
+									  })()}
+									</div>
 									<Link
 										to={`/interview/${iv.id}`}
 										style={{ textDecoration: "none" }}
